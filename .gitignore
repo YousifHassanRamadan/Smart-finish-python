@@ -1,0 +1,46 @@
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.py[cod]
+artifacts/
+models/
+*.log
+
+
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# IDE
+.vs/
+.vscode/
+.idea/
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
+
+# AI models and generated files
+models/
+checkpoints/
+*.safetensors
+*.ckpt
+*.pth
+*.pt
+
+# Generated files
+artifacts/
+outputs/
