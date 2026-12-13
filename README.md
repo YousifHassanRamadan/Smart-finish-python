@@ -35,17 +35,24 @@ For the verified Windows/Python 3.11 setup, install the official CUDA 12.8 wheel
 .\.venv\Scripts\python.exe -c "import torch; print(torch.__version__, torch.version.cuda, torch.cuda.is_available(), torch.cuda.get_device_name(0))"
 ```
 
-Create a private service key in `.env` (do not commit or share it). `.env.example` lists configuration options. Use a random value with at least 32 characters and set the exact same value in the .NET server’s secret store as `AI:ApiKey` when the .NET adapter is connected.
+Create a private service key in `.env` (do not commit or share it). `.env.example` lists configuration options. Use a random value with at least 32 characters and set the exact same value in the .NET server’s User Secrets as `AI:ApiKey`. The app defaults `HF_HOME` to the project’s `models` directory, whose Hugging Face cache is `models/hub`.
 
 ```powershell
 Copy-Item .env.example .env
 # Replace SERVICE_API_KEY in .env with a random secret.
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8010
+$env:LOCAL_FILES_ONLY = 'true'
+$env:HF_HUB_OFFLINE = '1'
+$env:TRANSFORMERS_OFFLINE = '1'
+$env:HOST = '127.0.0.1'
+$env:PORT = '8000'
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
+
+For the existing local model cache, keep `LOCAL_FILES_ONLY=true` and the offline flags enabled. This prevents a missing or mislocated model from silently triggering a download; startup/readiness or inference should fail with the missing local model reported instead.
 
 The API binds to loopback by default. For container or remote deployment, bind only to a private network, require the bearer key, and place an authenticated TLS reverse proxy between .NET and this service. Never expose the key to the browser or logs. The readiness endpoint reports model-load state; models load lazily on the first relevant request.
 
-Interactive OpenAPI: `http://127.0.0.1:8010/docs`.
+Interactive OpenAPI: `http://127.0.0.1:8000/docs`.
 
 ## Endpoints and schemas
 
@@ -116,13 +123,13 @@ Errors use `{ "code": "...", "message": "..." }` where handled. `401` means inva
 Health:
 
 ```powershell
-Invoke-RestMethod http://127.0.0.1:8010/health/live
+Invoke-RestMethod http://127.0.0.1:8000/health/live
 ```
 
 Creative design with curl.exe:
 
 ```powershell
-curl.exe -X POST http://127.0.0.1:8010/api/v1/designs/creative `
+curl.exe -X POST http://127.0.0.1:8000/api/v1/designs/creative `
   -H "Authorization: Bearer $env:SERVICE_API_KEY" `
   -F "image=@room.png;type=image/png" `
   -F 'request_json={"style":"scandinavian","design_notes":"keep the window clear"}'
@@ -156,7 +163,7 @@ The API tests use isolated stub models to check authentication, input validation
 All settings can be set in `.env` or environment variables (uppercase names):
 
 - `SERVICE_API_KEY` — required internal bearer secret.
-- `HOST`, `PORT` — bind address and port (`127.0.0.1:8010` by default).
+- `HOST`, `PORT` — bind address and port (`127.0.0.1:8000` by default).
 - `MAX_UPLOAD_BYTES`, `MAX_IMAGE_PIXELS` — upload limits.
 - `IMAGE_SIZE`, `GENERATION_STEPS`, `GENERATION_TIMEOUT_SECONDS` — local inference controls.
 - `ANALYSIS_MODEL_ID`, `GENERATION_MODEL_ID` — Hugging Face model IDs.
